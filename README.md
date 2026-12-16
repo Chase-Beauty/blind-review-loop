@@ -6,14 +6,16 @@ A **token-efficient, multi-round blind-review and convergence iteration Agent Sk
 
 ## Why This Skill?
 
-Single-pass self-review suffers from author bias, while naive multi-agent critique loops suffer from two real-world failure modes:
-1. **Over-accommodating nitpicks** — blindly applying every LLM suggestion flattens authentic insights into defensive boilerplate.
-2. **Token explosion** — spawning heavy reasoning models across 5+ reviewers, regenerating visuals every draft, and dumping verbose reviews into the coordinator's context burns massive tokens.
+Single-pass self-review suffers from author bias, while naive multi-agent critique loops fail in three common ways:
+1. **"No questions" ≠ "Understood"** — a blind reader can raise zero doubts while misunderstanding the core thesis.
+2. **Over-accommodating nitpicks & voting on facts** — blindly applying every LLM suggestion flattens authentic insights, while majority votes can bury a real factual bug caught by a single reader.
+3. **Token explosion vs. noisy small panels** — 3-reader `2/3` voting is statistically noisy (coin-flip risk), while running 5 heavyweight models every single round burns massive tokens.
 
-`blind-review-loop` solves both with:
-- **Two-stage workflow**: Optional adversarial multi-persona Red-Team (`v1.0 → v2.0`) + Zero-Context Ordinary Reader convergence loop (`v2.0 → v3.0`, terminating once strictly `> 50%` report no substantive doubts).
-- **Three-Bucket Editorial Filter**: Forces the coordinator to classify every critique into **Adopt**, **Clarify Only** (keep original voice/examples), or **Reject** (push back on scope creep & nitpicks).
-- **Built-in Token-Saving Guardrails**: Text-first / visuals-last, 3 cost tiers (`Light`, `Balanced`, `Deep`) with tiered `flash`/`inherit` models, ultra-concise subagent output protocol, and Round-0 pre-check.
+`blind-review-loop` (`v1.1.0`) solves all three:
+- **Comprehension-First + Blocking-Only Protocol**: Every reader first paraphrases the document's core intent in 1 sentence (misunderstanding = instant fail), then reports *only* blocking issues (zero wasted tokens on Minor style fluff).
+- **Two-Stage Funnel**: Cheap `flash` 3-reader iteration rounds clear all blocking issues quickly → a fresh **5-reader Final Gate (`≥ 4/5` pass + accurate intent)** certifies high-confidence sign-off (capped at 3 blind-review rounds; never falsely marks unconverged drafts as final).
+- **Non-Voting Fact Rules & Independent Editorial Filter**: 1 evidenced Blocking issue triggers a fix; factual disputes are verified rather than voted on; edits never fabricate new facts; rejected out-of-scope nitpicks go into a lightweight coordinator-only Skip List.
+- **Text-First, Visuals-Last**: Charts/images are generated once after text lock and visually verified via `read_file`.
 
 ## Repository Structure
 
@@ -21,11 +23,11 @@ Single-pass self-review suffers from author bias, while naive multi-agent critiq
 blind-review-loop/
 ├── SKILL.md                              # Core Agent Skill (with YAML frontmatter)
 ├── references/
-│   ├── prompt-templates.md               # Ready-to-use Red-Team & Ordinary Reader prompts
-│   ├── guardrails-and-lessons.md         # 6 battle-tested guardrails & token-saving rules
-│   └── report-template.md                # Verification checklist & iteration audit table
+│   ├── prompt-templates.md               # Comprehension-first + Blocking-only prompt templates
+│   ├── guardrails-and-lessons.md         # 7 battle-tested guardrails, adoption rules & token guide
+│   └── report-template.md                # Checklist, audit table, skip list & non-convergence template
 ├── examples/
-│   └── walkthrough-strategy-memo.md      # Complete anonymized v1.0 → v3.0 walkthrough
+│   └── walkthrough-strategy-memo.md      # Complete anonymized v1.0 → v3.0 two-stage funnel walkthrough
 ├── CHANGELOG.md
 ├── LICENSE
 ├── README.md
@@ -52,8 +54,9 @@ git clone https://github.com/Chase-Beauty/blind-review-loop.git .agents/skills/b
 ## Quick Usage
 
 Simply tell your agent:
-- *"Use `blind-review-loop` (Balanced tier) to review and polish `docs/proposal.md` until >50% of blind readers have no doubts."*
-- *"Run a deep two-stage `blind-review-loop` on this strategy doc: red-team first, then ordinary-reader convergence."*
+- *"Use `blind-review-loop` (Light tier) to run a 3-reader flash check on `docs/memo.md`."*
+- *"Use `blind-review-loop` (Balanced tier) to iterate `docs/proposal.md` through the 3-flash funnel and 5-reader final gate (`≥ 4/5`)."*
+- *"Run a Deep `blind-review-loop` on this strategy doc: 3-persona red-team first, then blind-reader funnel and 5-reader final gate."*
 
 ## License
 
